@@ -2,7 +2,6 @@
 
 Laboratoire d'installation de Microsoft Endpoint Configuration Manager (MECM, anciennement SCCM) en site principal autonome, de la préparation du domaine jusqu'au déploiement d'une application sur un poste client. Le parc est volontairement petit (un contrôleur de domaine, un serveur de site, un poste Windows), mais la chaîne est celle d'une vraie installation : Active Directory, SQL Server, découverte des ressources, installation du client, collections, puis distribution du contenu.
 
-Le document suit l'ordre réel des opérations. Chaque étape dit ce qui est fait, pourquoi, et ce qui prouve que ça a fonctionné. Les étapes pour lesquelles aucune capture n'existe sont signalées comme telles.
 
 ## Objectifs
 
@@ -24,7 +23,7 @@ Le document suit l'ordre réel des opérations. Chaque étape dit ce qui est fai
 | Base de données | SQL Server 2022 (évaluation) et SQL Server Reporting Services |
 | Outils de déploiement | Windows ADK et module complémentaire Windows PE, versions compatibles avec la version de MECM |
 | Application à déployer | Paquet MSI de Notepad++ 8.8.8 (x86) |
-| Ressources conseillées pour le serveur MECM | 4 vCPU, 8 Go de RAM, 150 Go de disque (la machine de la capture 4 compte seulement 4 Go de RAM, ce qui rend l'installation lente) |
+| Ressources conseillées pour le serveur MECM | 4 vCPU, 8 Go de RAM, 150 Go de disque (la machine MECM ici compte seulement 4 Go de RAM, ce qui rend l'installation lente) |
 
 Les logiciels sont tous disponibles en évaluation. Il vaut mieux tout télécharger avant de commencer, puisque certaines machines n'auront pas accès à Internet.
 
@@ -197,7 +196,7 @@ Elle se présente en quatre espaces de travail : *Assets and Compliance* (utilis
 
 ## 10. Gestion des administrateurs
 
-**Pourquoi.** MECM possède son propre modèle de droits, distinct de celui de Windows. Être administrateur du serveur ne suffit pas pour utiliser la console : il faut être déclaré *Administrative User*. Passer par un groupe permet d'ajouter ou de retirer un administrateur en modifiant seulement l'appartenance au groupe dans Active Directory.
+MECM possède son propre modèle de droits, distinct de celui de Windows. Être administrateur du serveur ne suffit pas pour utiliser la console : il faut être déclaré *Administrative User*. Passer par un groupe permet d'ajouter ou de retirer un administrateur en modifiant seulement l'appartenance au groupe dans Active Directory.
 
 Procédure (sans capture de l'ajout) :
 
@@ -214,7 +213,7 @@ Le rôle *Full Administrator* donne tous les droits sur tous les objets. MECM pr
 
 ## 11. Limites, groupes de limites et méthodes de découverte
 
-**Pourquoi des limites.** Une limite est un emplacement réseau (sous-réseau IP, site Active Directory). Un groupe de limites relie ces emplacements à des serveurs MECM. Au démarrage, un client est situé grâce à sa limite pour deux raisons : être affecté au bon site (*site assignment*) et savoir quel serveur utiliser pour télécharger ses logiciels. Un client sans limite correspondante ne trouve pas de contenu.
+Une limite est un emplacement réseau (sous-réseau IP, site Active Directory). Un groupe de limites relie ces emplacements à des serveurs MECM. Au démarrage, un client est situé grâce à sa limite pour deux raisons : être affecté au bon site (*site assignment*) et savoir quel serveur utiliser pour télécharger ses logiciels. Un client sans limite correspondante ne trouve pas de contenu.
 
 Procédure (seul le résultat est visible, dans l'arborescence de l'espace *Administration* à gauche de la capture suivante) :
 
@@ -243,7 +242,7 @@ Résultat dans *Assets and Compliance > Devices* : sept appareils, dont `DC01`, 
 
 ## 12. Installation du client MECM
 
-**Pourquoi.** Le client est l'agent installé sur chaque poste : il reçoit les stratégies, installe les logiciels et remonte l'inventaire. Il n'existe sur aucun poste tant qu'on ne l'y installe pas, d'où le « Non » de l'étape précédente.
+Le client est l'agent installé sur chaque poste : il reçoit les stratégies, installe les logiciels et remonte l'inventaire. Il n'existe sur aucun poste tant qu'on ne l'y installe pas, d'où le « Non » de l'étape précédente.
 
 Le dossier `Client` est copié depuis le partage du site (`\\MECM\SMS_SA1`, le nom du partage étant `SMS_` suivi du code de site) vers `C:\` sur le poste, avec l'outil de lecture de journaux `CMTrace` du dossier `tools`.
 
@@ -284,7 +283,7 @@ Un compte d'installation est déclaré. Il doit appartenir au groupe local *Admi
 
 ![Compte d'installation de la poussée : TESTM\Administrateur](images/027-client-push-compte.png)
 
-### Variante par stratégie de groupe (sans capture, non appliquée)
+### Variante par stratégie de groupe non appliquée)
 
 Plutôt que de déclarer un compte d'installation, on peut donner au serveur MECM les droits d'administrateur local sur les postes par une GPO liée à l'unité d'organisation `Workstation`, dans laquelle `WIN11` est placé. C'est plus propre à grande échelle : le serveur ouvre alors une session administrateur sur chaque poste sans qu'on le configure à la main.
 
@@ -298,7 +297,7 @@ Les GPO « Préférences » appliquent un réglage sans empêcher de le modifier
 
 ## 13. Collections d'utilisateurs
 
-**Pourquoi.** Une collection est un regroupement d'utilisateurs ou d'appareils qui sert de cible : déploiement d'applications, rôles, fenêtres de maintenance. Il en existe de quatre natures : les collections par défaut (identifiants en `SMS`, non modifiables), les collections statiques (membres ajoutés à la main), les collections dynamiques (alimentées par une requête planifiée) et les collections qui incluent ou excluent le contenu d'autres collections. Quatre types de règles d'adhésion existent : directe, requête, inclusion, exclusion.
+Une collection est un regroupement d'utilisateurs ou d'appareils qui sert de cible : déploiement d'applications, rôles, fenêtres de maintenance. Il en existe de quatre natures : les collections par défaut (identifiants en `SMS`, non modifiables), les collections statiques (membres ajoutés à la main), les collections dynamiques (alimentées par une requête planifiée) et les collections qui incluent ou excluent le contenu d'autres collections. Quatre types de règles d'adhésion existent : directe, requête, inclusion, exclusion.
 
 La collection `collection utilisateurs ADirect` est limitée à *All Users*. La **collection limitante** fixe le réservoir dans lequel on peut choisir des membres : une collection ne contient jamais plus que sa limitante. Trois règles directes sont créées, sur l'administrateur, `sqlservice` et `test.user`. La recherche des ressources utilise la classe *User Resource*, l'attribut *Name* et le caractère générique `%` (qui signifie « tout » dans les recherches MECM).
 
@@ -320,7 +319,7 @@ Retirer ou ajouter un utilisateur se fait de deux manières : depuis les propri�
 
 ## 14. Collection d'ordinateurs et fenêtre de maintenance
 
-**Pourquoi.** Une collection d'appareils cible des machines, alors qu'une collection d'utilisateurs cible des personnes, quel que soit leur poste. La limitante *All Systems* permet de choisir parmi tous les ordinateurs découverts à l'étape 11 : si la découverte n'a pas tourné, la liste est vide.
+Une collection d'appareils cible des machines, alors qu'une collection d'utilisateurs cible des personnes, quel que soit leur poste. La limitante *All Systems* permet de choisir parmi tous les ordinateurs découverts à l'étape 11 : si la découverte n'a pas tourné, la liste est vide.
 
 La collection `Test Collection pour ordinateurs direct` reçoit, par règle directe (classe *System Resource*, attribut *Name*), les trois machines `DC01`, `MECM` et `WIN11`.
 
@@ -382,7 +381,7 @@ La **méthode de détection** (code produit MSI) est tout aussi importante : MEC
 
 ### Distribution du contenu et déploiement
 
-**Pourquoi.** Distribuer copie les fichiers du dossier source vers un point de distribution, le serveur depuis lequel les clients téléchargent. Déployer associe ensuite l'application à une collection : seuls les membres la reçoivent.
+Distribuer copie les fichiers du dossier source vers un point de distribution, le serveur depuis lequel les clients téléchargent. Déployer associe ensuite l'application à une collection : seuls les membres la reçoivent.
 
 L'assistant *Déploiement logiciel* cible ici la collection d'utilisateurs `collection utilisateurs ADirect`, avec distribution automatique du contenu pour les dépendances.
 
@@ -415,15 +414,6 @@ Notepad++ figure dans la liste « Récemment ajouté » du menu Démarrer, à c�
 Et le logiciel se lance.
 
 ![Notepad++ ouvert sur le poste client](images/049-notepad-lance.png)
-
-## Écarts par rapport à la procédure de référence
-
-Quelques choix diffèrent de ce qu'une installation « de manuel » ferait, sans conséquence sur le résultat :
-
-- L'application déployée est Notepad++ 8.8.8 (x86) en MSI plutôt qu'un archiveur. Seul le MSI compte : son code produit sert à la détection comme à la désinstallation.
-- Le déploiement vise une collection d'**utilisateurs** (en mode *Disponible*) et non une collection d'ordinateurs. Un déploiement utilisateur s'affiche dans le Software Center de la session de l'utilisateur concerné, qui doit avoir été découvert. La fenêtre de maintenance de la collection d'ordinateurs ne s'applique donc pas à cette installation.
-- La poussée du client est configurée côté console, mais le client a été installé manuellement ; la stratégie de groupe qui donne les droits d'administrateur local au serveur n'a pas été créée.
-- Les noms réels sont `DC01`, `MECM` et `WIN11` (machine virtuelle `Client1`), avec le réseau `192.168.73.0/24`.
 
 ## Journaux utiles
 
